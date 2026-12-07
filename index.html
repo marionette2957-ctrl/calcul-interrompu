@@ -1,0 +1,488 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><title>Calcul interrompu</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, a team workshop game in a hospital
+   IDEA a prescription line and the nurse's calculation pad, interrupted by phone, lab and pump alarm
+   PICTURE the large prescription card itself, live, with the round's progress strip
+   COLOUR white ground, ink #13213a, hospital blue #1f56b3, alarm red #d7263d, phone amber #e89a10
+   TYPE Atkinson Hyperlegible (designed for legibility) in two weights
+   LAYOUT modest title, then the card centred at reading width; results as two columns that stack on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1626);--ink:light-dark(#13213a,#e8eef8);--mute:light-dark(#55627a,#a3b1c9);--line:light-dark(#d6deea,#2b3a55);--panel:light-dark(#f2f6fc,#16223a);--blue:light-dark(#1f56b3,#7fb0ff);--blueink:light-dark(#ffffff,#0e1626);--red:light-dark(#c81e36,#ff6b7f);--amber:light-dark(#b86e00,#ffc25a);--ok:light-dark(#1d7a46,#5fd394)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;margin:0}
+.wrap{max-width:860px;margin:0 auto;padding-block:clamp(20px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(32px,6vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px}
+h2{font-size:24px;line-height:1.15;margin:0 0 10px}
+p{margin:0 0 12px}
+.lead{color:var(--mute);max-width:62ch}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,4vw,30px);margin-top:20px}
+.btn{font:inherit;font-weight:700;border:0;border-radius:10px;padding:12px 22px;min-height:48px;cursor:pointer;background:var(--blue);color:var(--blueink)}
+.btn:hover{filter:brightness(1.08)}
+.btn:focus-visible,.opt:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.btn.ghost{background:transparent;color:var(--blue);border:2px solid var(--blue)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px;margin:14px 0 18px}
+.mode{display:flex;gap:10px;align-items:flex-start;border:2px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;background:var(--bg)}
+.mode:has(input:checked){border-color:var(--blue)}
+.mode input{margin-top:5px;accent-color:var(--blue);width:18px;height:18px}
+.mode small{display:block;color:var(--mute);font-size:15px}
+ol.rules{padding-left:22px;margin:0 0 6px}
+ol.rules li{margin-bottom:6px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.tag{font-weight:700;padding:4px 12px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:15px}
+.tag.int{color:var(--red);border-color:var(--red)}
+.clock{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.dots{display:grid;grid-template-columns:repeat(var(--n,11),minmax(0,1fr));gap:6px;margin-bottom:16px}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:8px;margin-bottom:16px}
+.chk{display:flex;gap:10px;align-items:center;border:2px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;background:var(--panel);font-size:16px}
+.chk:has(input:checked){border-color:var(--blue)}
+.chk input{width:20px;height:20px;accent-color:var(--blue);flex:none}
+.dots i{height:8px;border-radius:4px;background:var(--line)}
+.dots i.done{background:var(--blue)}
+.dots i.now{background:var(--amber)}
+.rx{background:var(--bg);border:1px solid var(--line);border-left:8px solid var(--blue);border-radius:12px;padding:clamp(18px,4vw,30px);box-shadow:0 2px 0 var(--line)}
+.rxhead{display:flex;justify-content:space-between;color:var(--mute);font-size:15px;border-bottom:1px dashed var(--line);padding-bottom:8px;margin-bottom:14px;gap:10px}
+.drug{font-size:clamp(24px,4.6vw,34px);font-weight:700;line-height:1.15;margin-bottom:6px}
+.pres{font-size:19px;color:var(--mute);margin-bottom:18px}
+.ask{font-size:19px;font-weight:700;margin-bottom:10px}
+.answer{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.answer input{font:inherit;font-size:22px;width:9em;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.unit{font-size:20px;font-weight:700}
+.hint{font-size:14px;color:var(--mute);margin-top:12px}
+.ov{position:fixed;inset:0;background:color-mix(in srgb,#000 55%,transparent);display:grid;place-items:center;padding:16px;z-index:9;overflow-y:auto}
+.pop{width:min(460px,100%);background:var(--bg);border-radius:16px;border-top:10px solid var(--amber);padding:22px;box-shadow:0 10px 40px #0006;animation:shake .5s 2}
+.pop.alarm{border-top-color:var(--red)}
+.feel td.c,.feel th.c{text-align:center;width:7em}
+.feel input{width:22px;height:22px;accent-color:var(--blue)}
+.sel{font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-width:14em}
+.send{border-color:var(--blue)}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.ov.solid{background:#fff;color:#13213a}
+.ov.solid .pop{box-shadow:none;border:1px solid #d6deea}
+.pop.wide{width:min(620px,100%)}
+.login{border:1px solid var(--line);border-radius:10px;padding:14px;margin:-4px 0 14px;background:var(--panel)}
+.lhead{font-weight:700;margin-bottom:8px}
+.postit{background:#fff3a6;color:#3a3200;padding:8px 12px;border-radius:4px;transform:rotate(-1.5deg);display:inline-block;font-size:15px;margin:0 0 12px;box-shadow:0 2px 4px #0002}
+.lrow{display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.lrow label{width:7em}
+.lrow input{font:inherit;font-size:16px;padding:8px 10px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:12em}
+.dos{margin:-4px 0 14px;border:1px solid var(--line);border-radius:10px}
+.dos table{font-size:14px}
+.dos caption{text-align:left;font-weight:700;padding:8px 8px 4px;font-size:14px}
+.pop .who{font-weight:700;font-size:15px;color:var(--amber);margin-bottom:4px}
+.pop.alarm .who{color:var(--red)}
+.pop .msg{font-size:20px;line-height:1.35;margin-bottom:16px}
+.talk{display:flex;gap:14px;align-items:flex-start;margin:6px 0 16px}
+.talk svg{width:76px;height:76px;flex:none}
+.bubble{position:relative;background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin:0!important;font-size:19px}
+.bubble.angry{border-color:var(--red);font-weight:700}
+.bubble.angry::before{border-right-color:var(--red)}
+.bubble::before{content:"";position:absolute;left:-12px;top:24px;border-style:solid;border-width:9px 12px 9px 0;border-color:transparent var(--line) transparent transparent}
+.bubble::after{content:"";position:absolute;left:-8px;top:26px;border-style:solid;border-width:7px 9px 7px 0;border-color:transparent var(--panel) transparent transparent}
+@media(max-width:420px){.talk svg{width:56px;height:56px}.bubble{font-size:17px}}
+.opts{display:grid;gap:8px}
+.opt{font:inherit;text-align:left;padding:12px 14px;border:2px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);cursor:pointer;min-height:48px}
+.opt:hover{border-color:var(--blue)}
+.pop input{font:inherit;font-size:20px;width:7em;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}}
+.vs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+.col{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--bg)}
+.col.int{border-color:var(--red)}
+.col h3{margin:0 0 10px;font-size:18px}
+.big{font-size:clamp(40px,8vw,60px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.big small{font-size:20px;color:var(--mute)}
+.meter{height:14px;border-radius:7px;background:var(--line);margin:10px 0 12px;overflow:hidden}
+.meter b{display:block;height:100%;background:var(--blue)}
+.col.int .meter b{background:var(--red)}
+.kv{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:6px;margin-top:6px;font-size:16px}
+.kv span:last-child{font-weight:700;white-space:nowrap}
+.verdict{font-size:20px;font-weight:700;margin:18px 0 6px}
+.debrief{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:14px}
+.debrief ul{margin:0;padding-left:20px}
+.debrief li{margin-bottom:6px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute)}
+td.good{color:var(--ok);font-weight:700}
+td.bad{color:var(--red);font-weight:700}
+.nw{white-space:nowrap}
+.src{font-size:14px;color:var(--mute);margin-top:14px}
+@media(max-width:600px){.vs{grid-template-columns:1fr}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-weight:400}}
+</style>
+
+<div class="wrap" id="app">
+  <h1>Calcul interrompu</h1>
+  <p class="lead">Deux manches de 10 calculs de dose simples, avec dans chacune une question sur le matériel d'une perfusion d'antibiotique. La première au calme, la seconde… vous verrez. À la fin, on compare le temps, les erreurs et ce qu'on a ressenti.</p>
+  <div id="screen"></div>
+</div>
+
+<script>
+{
+const A=[
+ {t:"Comprimés",d:"Paracétamol 1 g",p:"Comprimés de 500 mg",q:"Combien de comprimés ?",u:"cp",a:2,s:"1 g = 1 000 mg ; 1 000 ÷ 500 = 2 comprimés"},
+ {t:"Comprimés",d:"Prednisolone 60 mg",p:"Comprimés de 20 mg",q:"Combien de comprimés ?",u:"cp",a:3,s:"60 ÷ 20 = 3 comprimés"},
+ {t:"Comprimés",d:"Phloroglucinol (Spasfon) 160 mg",p:"Comprimés de 80 mg",q:"Combien de comprimés ?",u:"cp",a:2,s:"160 ÷ 80 = 2 comprimés"},
+ {t:"Dose par prise",d:"Paracétamol 4 g par jour",p:"En 4 prises",q:"Combien par prise ?",u:"g",a:1,s:"4 ÷ 4 = 1 g par prise"},
+ {t:"Ampoule",d:"Furosémide 20 mg IV",p:"Ampoule de 20 mg dans 2 mL",q:"Quel volume prélever ?",u:"mL",a:2,s:"La dose prescrite est l'ampoule entière : 2 mL"},
+ {t:"Matériel",d:"Amoxicilline 1 g IV dans 100 mL de NaCl 0,9 % sur 30 min",p:"Le patient a déjà une voie veineuse périphérique",q:"Cochez tout le matériel à préparer",check:[["Flacon d'amoxicilline + acide clavulanique 1 g",false],["Poche de NaCl 0,9 % de 100 mL",true],["Garrot",false],["Flacon d'amoxicilline 1 g",true],["Seringue et aiguille (ou trocart) pour reconstituer",true],["Flacon de ceftriaxone 1 g",false],["Tubulure de perfusion (perfuseur)",true],["Tube de prélèvement sanguin",false],["Compresses et antiseptique",true],["Flacon d'amoxicilline 2 g",false],["Étiquette : patient, produit, dose, heure",true],["Solution hydroalcoolique",true]]},
+ {t:"Flacon",d:"Paracétamol IV 500 mg",p:"Flacon de 1 g dans 100 mL",q:"Quel volume passer ?",u:"mL",a:50,s:"500 mg = la moitié de 1 g ; la moitié de 100 mL = 50 mL"},
+ {t:"Comprimés",d:"Lévothyroxine 100 µg",p:"Comprimés de 50 µg",q:"Combien de comprimés ?",u:"cp",a:2,s:"100 ÷ 50 = 2 comprimés"},
+ {t:"Comprimé sécable",d:"Prednisolone 10 mg",p:"Comprimés sécables de 20 mg",q:"Combien de comprimés ?",u:"cp",a:0.5,s:"10 ÷ 20 = 0,5 comprimé (un demi)"},
+ {t:"Dose par jour",d:"Amoxicilline 1 g, 3 fois par jour",p:"Sur 24 h",q:"Combien par jour ?",u:"g",a:3,s:"1 × 3 = 3 g par jour"},
+ {t:"Débit",d:"NaCl 0,9 % : 500 mL sur 5 h",p:"Pompe volumétrique",q:"Quel débit ?",u:"mL/h",a:100,s:"500 ÷ 5 = 100 mL/h"},
+ {t:"Pilulier",pill:1,d:"Préparer le pilulier",p:"M. Roux, chambre 8",rx:[["Furosémide 40 mg", "Matin"], ["Paracétamol 1 g", "Midi"], ["Zopiclone 7,5 mg", "Soir"]],cands:["Paracétamol 500 mg", "Furosémide 40 mg", "Zolpidem 10 mg", "Paracétamol 1 g", "Furosémide 20 mg", "Zopiclone 7,5 mg", "Prednisolone 20 mg", "Lévothyroxine 75 µg"],sol:["1:0", "3:1", "5:2"],s:"Furosémide 40 mg le matin, paracétamol 1 g le midi, zopiclone 7,5 mg le soir. Pièges : furosémide 20 mg, paracétamol 500 mg, zolpidem (un autre somnifère)."}
+];
+const B=[
+ {t:"Comprimés",d:"Furosémide 40 mg matin et midi",p:"Comprimés de 40 mg",q:"Combien de comprimés par jour ?",u:"cp",a:2,s:"Piège : matin et midi, c'est 2 prises. 1 comprimé × 2 = 2 comprimés par jour"},
+ {t:"Comprimé sécable",d:"Furosémide 60 mg",p:"Comprimés sécables de 40 mg",q:"Combien de comprimés ?",u:"cp",a:1.5,s:"Piège : ça ne tombe pas juste. 60 ÷ 40 = 1,5 comprimé (un et demi)"},
+ {t:"Comprimés",d:"Phloroglucinol (Spasfon) : 2 comprimés 3 fois par jour",p:"Comprimés de 80 mg",q:"Combien de comprimés par jour ?",u:"cp",a:6,s:"Piège : on demande des comprimés, pas des mg. 2 × 3 = 6 comprimés par jour"},
+ {t:"Dose par jour",d:"Paracétamol 1 g toutes les 6 h",p:"Sur 24 h",q:"Combien par jour ?",u:"g",a:4,s:"Piège : toutes les 6 h, ce n'est pas 6 fois. 24 ÷ 6 = 4 prises ; 4 × 1 g = 4 g"},
+ {t:"Ampoule",d:"Furosémide 10 mg IV",p:"Ampoule de 20 mg dans 2 mL",q:"Quel volume prélever ?",u:"mL",a:1,s:"Piège : pas l'ampoule entière. 10 mg = la moitié de 20 mg ; la moitié de 2 mL = 1 mL"},
+ {t:"Matériel",d:"Ceftriaxone 1 g IV dans 50 mL de NaCl 0,9 % sur 30 min",p:"Le patient a déjà une voie veineuse périphérique",q:"Cochez tout le matériel à préparer",s:"Piège : la bonne poche est le NaCl 0,9 % de 50 mL, ni celle de 100 mL, ni du glucosé. Un seul flacon : la ceftriaxone 1 g prescrite. Pas de cathéter neuf : la voie est déjà en place.",check:[["Cathéter périphérique neuf",false],["Flacon de céfotaxime 1 g",false],["Poche de NaCl 0,9 % de 100 mL",false],["Poche de NaCl 0,9 % de 50 mL",true],["Seringue et aiguille (ou trocart) pour reconstituer",true],["Flacon de ceftriaxone 2 g",false],["Poche de glucosé 5 % de 50 mL",false],["Flacon de ceftriaxone 1 g",true],["Tubulure de perfusion (perfuseur)",true],["Flacon d'amoxicilline 1 g",false],["Compresses et antiseptique",true],["Étiquette : patient, produit, dose, heure",true],["Solution hydroalcoolique",true]]},
+ {t:"Flacon",d:"Paracétamol IV 1 g",p:"Flacons de 500 mg dans 50 mL",q:"Quel volume passer ?",u:"mL",a:100,s:"Piège : il faut 2 flacons. 1 g = 2 × 500 mg ; 2 × 50 = 100 mL"},
+ {t:"Durée de perfusion",d:"NaCl 0,9 % : poche de 500 mL à 100 mL/h",p:"Pompe volumétrique",q:"Combien de temps dure la poche ?",u:"h",a:5,s:"Piège : on demande la durée, pas le débit. 500 ÷ 100 = 5 heures"},
+ {t:"Débit",d:"Amoxicilline 1 g dans 100 mL sur 30 min",p:"Pompe volumétrique",q:"Quel débit ?",u:"mL/h",a:200,s:"Piège : 30 minutes, pas 30 heures. 100 mL en une demi-heure = 200 mL en une heure"},
+ {t:"Dose au poids",d:"Prednisolone 1 mg/kg",p:"Patient de 60 kg, comprimés de 20 mg",q:"Combien de comprimés ?",u:"cp",a:3,s:"Piège : deux étapes. 1 × 60 = 60 mg ; 60 ÷ 20 = 3 comprimés"},
+ {t:"Comprimé sécable",d:"Furosémide 20 mg",p:"Comprimés sécables de 40 mg",q:"Combien de comprimés ?",u:"cp",a:0.5,s:"Piège : moins d'un comprimé. 20 ÷ 40 = 0,5 comprimé (un demi)"},
+ {t:"Pilulier",pill:1,d:"Préparer le pilulier",p:"Mme Laporte, chambre 12",rx:[["Prednisolone 20 mg", "Matin"], ["Paracétamol 500 mg", "Midi"], ["Atorvastatine 20 mg", "Soir"]],cands:["Furosémide 40 mg", "Prednisolone 5 mg", "Paracétamol 1 g", "Atorvastatine 20 mg", "Prednisolone 20 mg", "Zopiclone 7,5 mg", "Paracétamol 500 mg", "Atorvastatine 40 mg"],sol:["4:0", "6:1", "3:2"],s:"Prednisolone 20 mg le matin, paracétamol 500 mg le midi, atorvastatine 20 mg le soir. Pièges : le paracétamol 1 g et le furosémide 40 mg, le zopiclone du pilulier de la manche 1, et les mauvais dosages."}
+];
+const $=s=>document.querySelector(s);
+const scr=$("#screen");
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fr=n=>String(n).replace(".",",");
+const fmt=ms=>{const s=Math.round(ms/1000);return Math.floor(s/60)+" min "+String(s%60).padStart(2,"0")+" s"};
+let G,timer,ac,muted=false;
+
+function parse(v){v=String(v).trim().replace(/\s/g,"").replace(",",".");const f=v.match(/^(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)/);if(f)return +f[1]/+f[2];const m=v.match(/^\d*\.?\d+/);return m?parseFloat(m[0]):NaN}
+
+function tone(f,d,t0,type,vol){if(muted||!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(.0001,ac.currentTime+t0);g.gain.exponentialRampToValueAtTime(vol||.25,ac.currentTime+t0+.02);g.gain.setValueAtTime(vol||.25,ac.currentTime+t0+Math.max(.03,d-.05));g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+t0+d);o.connect(g).connect(ac.destination);o.start(ac.currentTime+t0);o.stop(ac.currentTime+t0+d+.05)}
+function ring(){[0,.6].forEach(t=>{tone(440,.45,t,"sine",.16);tone(480,.45,t,"sine",.16)})}
+function bell(){tone(880,.7,0,"sine",.22);tone(660,1.1,.45,"sine",.22)}
+function alarm(){for(let k=0;k<2;k++)for(let i=0;i<3;i++)tone(1950,.11,k*1.1+i*.17,"square",.08)}
+let amb=null;
+function ambStart(){if(muted||!ac||amb)return;try{
+  const len=ac.sampleRate*3,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);let last=0;
+  for(let i=0;i<len;i++){last=(last+.02*(Math.random()*2-1))/1.02;d[i]=last*3.2}
+  const src=ac.createBufferSource();src.buffer=buf;src.loop=true;const lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=650;const g=ac.createGain();g.gain.value=.22;
+  src.connect(lp).connect(g).connect(ac.destination);src.start();
+  const ev=()=>{const r=Math.random();
+    if(r<.35){tone(960,.12,0,"sine",.035);tone(960,.12,.9,"sine",.035)}
+    else if(r<.6){for(let i=0;i<5;i++)step(i*.5)}
+    else if(r<.8){tone(1240,.25,0,"sine",.03);tone(990,.4,.25,"sine",.03)}
+    else{tone(523,.5,0,"sine",.02);tone(659,.5,.35,"sine",.02);tone(784,.7,.7,"sine",.02)}
+    amb.t=setTimeout(ev,3500+Math.random()*5000)};
+  amb={src,t:setTimeout(ev,1500)};
+}catch(e){amb=null}}
+function step(t0){if(muted||!ac)return;const len=Math.floor(ac.sampleRate*.06),b=ac.createBuffer(1,len,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)**3;const s=ac.createBufferSource();s.buffer=b;const f=ac.createBiquadFilter();f.type="lowpass";f.frequency.value=900;const g=ac.createGain();g.gain.value=.25;s.connect(f).connect(g).connect(ac.destination);s.start(ac.currentTime+t0)}
+function ambStop(){if(!amb)return;try{amb.src.stop()}catch(e){}clearTimeout(amb.t);amb=null}
+const ttsP=window.claude?.use?claude.use("tts").catch(()=>null):Promise.resolve(null);
+const VOICE={as:{v:"rounded",p:.8,r:1.3},phone:{v:"airy",p:1.2},bell:{v:"rounded",p:.7},lab:{v:"glassy",p:1.1},doc:{v:"rounded",p:.85},alarm:{v:"airy",p:1.3},family:{v:"buttery",p:.8}};
+let TTS=null;ttsP.then(t=>{TTS=t});
+function ssSpeak(text,k,c){try{const ss=window.speechSynthesis;if(!ss)return false;ss.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="fr-FR";u.pitch=c.p;u.rate=c.r||1.05;u.volume=1;const v=ss.getVoices().find(x=>/^fr/i.test(x.lang));if(v)u.voice=v;ss.speak(u);return true}catch(e){return false}}
+function say(text,k){if(muted||!text)return "";const c=VOICE[k]||VOICE.family;
+  if(TTS){try{TTS.speak(text,{voice:c.v,language:"fr",rate:c.r||1}).catch(e=>{if(!e||!["viewer_stopped","busy"].includes(e.code))ssSpeak(text,k,c)});return "Claude"}catch(e){}}
+  return ssSpeak(text,k,c)?"appareil":""}
+function hush(){try{TTS&&TTS.stop()}catch(e){}try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}}
+function unlockVoice(){try{const ss=window.speechSynthesis;if(ss){const u=new SpeechSynthesisUtterance(" ");u.volume=0;ss.speak(u);ss.getVoices()}}catch(e){}}
+const quotes=m=>[...m.matchAll(/«\s*([^»]+?)\s*»/g)].map(x=>x[1]);
+
+function start(){
+  const mi=document.querySelector("input[name=mode]:checked"),si=$("#svc");
+  if(mi)PREF.mode=mi.value;if(si)PREF.svc=si.value;
+  if(!PREF.svc){si&&si.focus();const e=$("#svcerr");if(e)e.hidden=false;return}
+  const mode=PREF.mode;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){ac=null}
+  unlockVoice();
+  const aFirst=true;
+  G={svc:PREF.svc,mode,rounds:[{set:aFirst?"A":"B",qs:aFirst?A:B,ans:[],ms:0,intMs:0},{set:aFirst?"B":"A",qs:aFirst?B:A,ans:[],ms:0,intMs:0}],r:0,i:0,mem:null,pick:{},rec:[]};
+  intro(0);
+}
+
+function intro(r){
+  G.r=r;G.i=0;
+  const two=r===1;
+  scr.innerHTML=`<div class="card"><h2>${two?"Manche 2 : avec interruptions":"Manche 1 : au calme"}</h2>
+  <p>${two?(G.mode==="sim"?"Même type de calculs, autres chiffres. Pendant la manche, on risque de vous déranger : il faudra répondre avant de reprendre.":"Même type de calculs, autres chiffres. Votre binôme va vous interrompre à l'oral avec des questions anodines (« Tu sais où est le chariot ? », « La famille de la 12 a appelé »)."):"10 calculs, une question sur le matériel et un pilulier, à faire le plus justement possible. Le chrono tourne, l'objectif est d'environ 2 à 3 minutes, mais la justesse compte plus que la vitesse."}</p>
+  <p class="hint">Tapez le résultat seul (virgule ou point acceptés) puis Entrée. Pas de retour en arrière.</p>
+  <div class="row" style="margin-top:14px"><button class="btn" id="go">Commencer la manche ${r+1}</button></div></div>`;
+  $("#go").onclick=()=>{G.t0=performance.now();G.rounds[r].ms=0;G.plan=(two&&G.mode==="sim")?[1,2,4,5,7,9]:[];G.fired=0;ambStart();tick();timer=setInterval(tick,250);show()};
+  $("#go").focus();
+}
+
+function tick(){const R=G.rounds[G.r];R.ms=performance.now()-G.t0;const c=$("#clock");if(c)c.textContent=fmt(R.ms)}
+
+function show(){
+  const R=G.rounds[G.r],q=R.qs[G.i];
+  if(q.pill){pillRead(R,q);return}
+  scr.innerHTML=`<div class="bar"><span class="tag ${G.r?"int":""}">Manche ${G.r+1} · ${G.r?"avec interruptions":"au calme"}</span><span class="clock" id="clock">${fmt(R.ms)}</span></div>
+  <div class="dots" style="--n:${R.qs.length}">${R.qs.map((_,k)=>`<i class="${k<G.i?"done":k===G.i?"now":""}"></i>`).join("")}</div>
+  <form class="rx" id="f"><div class="rxhead"><span>Prescription ${G.i+1} / ${R.qs.length}</span><span>${esc(q.t)}</span></div>
+  <div class="drug">${esc(q.d)}</div><div class="pres">${esc(q.p)}</div>
+  ${q.check?`<div class="ask">${esc(q.q)}</div><div class="checks">${q.check.map((c,k)=>`<label class="chk"><input type="checkbox" value="${k}">${esc(c[0])}</label>`).join("")}</div><button class="btn">Valider le soin</button>`:
+  `<label class="ask" for="v">${esc(q.q)}</label>
+  <div class="answer"><input id="v" inputmode="decimal" autocomplete="off" required><span class="unit">${esc(q.u)}</span><button class="btn">Valider le soin</button></div>
+  <p class="hint">Exemple : 0,5 ou 125</p>`}</form>`;
+  const v=$("#v");if(v)v.focus();else scr.querySelector(".chk input").focus();
+  $("#f").onsubmit=e=>{e.preventDefault();let a;if(q.check){a=[...scr.querySelectorAll(".chk input:checked")].map(x=>+x.value)}else{if(!v.value.trim())return;a=v.value.trim()}clearTimeout(G.it);R.ans.push(a);G.i++;G.i<R.qs.length?show():endRound()};
+  sched();
+}
+function head(R,q){return `<div class="bar"><span class="tag ${G.r?"int":""}">Manche ${G.r+1} · ${G.r?"avec interruptions":"au calme"}</span><span class="clock" id="clock">${fmt(R.ms)}</span></div>
+  <div class="dots" style="--n:${R.qs.length}">${R.qs.map((_,k)=>`<i class="${k<G.i?"done":k===G.i?"now":""}"></i>`).join("")}</div>`}
+function pillRead(R,q){
+  scr.innerHTML=head(R,q)+`<div class="rx"><div class="rxhead"><span>Prescription ${G.i+1} / ${R.qs.length}</span><span>Pilulier</span></div>
+  <div class="drug">Prescription · ${esc(q.p)}</div><div class="pres">Lisez bien : la prescription sera masquée pendant que vous préparez le pilulier.</div>
+  <div class="scroll"><table class="feel"><thead><tr><th>Médicament</th><th>Moment</th></tr></thead><tbody>${q.rx.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td></tr>`).join("")}</tbody></table></div>
+  <button class="btn" id="pr" style="margin-top:16px">J'ai lu, je prépare le pilulier</button></div>`;
+  $("#pr").focus();
+  $("#pr").onclick=()=>{clearTimeout(G.it);if(G.r===1&&G.mode==="sim"){scr.innerHTML=head(R,q)+`<div class="rx"><div class="drug">Vous partez chercher le pilulier…</div></div>`;interrupt(6,()=>pillFill(R,q))}else pillFill(R,q)};
+}
+function pillFill(R,q){
+  scr.innerHTML=head(R,q)+`<form class="rx" id="pf"><div class="rxhead"><span>Prescription ${G.i+1} / ${R.qs.length}</span><span>Pilulier</span></div>
+  <div class="drug">Pilulier · ${esc(q.p)}</div><div class="pres">De mémoire : cochez chaque médicament dans la bonne case.</div>
+  <div class="scroll"><table class="feel pill"><thead><tr><th>Médicament</th><th class="c">Matin</th><th class="c">Midi</th><th class="c">Soir</th></tr></thead><tbody>
+  ${q.cands.map((c,k)=>`<tr><td>${esc(c)}</td>${["Matin","Midi","Soir"].map((m,j)=>`<td class="c"><input type="checkbox" aria-label="${esc(c)}, ${m}" value="${k}:${j}"></td>`).join("")}</tr>`).join("")}</tbody></table></div>
+  <button class="btn" style="margin-top:16px">Valider le soin</button></form>`;
+  scr.querySelector("#pf input").focus();
+  $("#pf").onsubmit=e=>{e.preventDefault();R.ans.push([...scr.querySelectorAll("#pf input:checked")].map(x=>x.value));G.i++;G.i<R.qs.length?show():endRound()};
+}
+function sched(){if(G.fired<G.plan.length&&G.i>=G.plan[G.fired]){clearTimeout(G.it);G.it=setTimeout(()=>interrupt(G.fired),G.i>=G.rounds[G.r].qs.length-1?1500:2500+Math.random()*2000)}}
+
+const AV={
+ phone:{bg:"#fde7c2",skin:"#f1c7a3",hair:"#5a3825",top:"#7a4fb5",hs:1,long:1},
+ bell:{bg:"#dbe9fb",skin:"#efc9a8",hair:"#d9d9d9",top:"#9cc3ec",stripes:1,old:1},
+ lab:{bg:"#e3f4ea",skin:"#8d5a3b",hair:"#1d1410",top:"#ffffff",hs:1},
+ doc:{bg:"#e6ecf6",skin:"#f0c9a6",hair:"#3b2a20",top:"#ffffff",steth:1,glasses:1},
+ alarm:{bg:"#fde0e4",skin:"#c98e66",hair:"#2b1b12",top:"#4f8fd9",long:1},
+ as:{bg:"#fbe1dc",skin:"#e2a77f",hair:"#3a2a1e",top:"#5bb5a6",angry:1},
+ family:{bg:"#e9f3dd",skin:"#f3cfae",hair:"#8a6a45",top:"#4c8a5b",glasses:1}
+};
+function av(k){const a=AV[k]||AV.family;
+ return `<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="40" fill="${a.bg}"/>
+ <clipPath id="c${k}"><circle cx="40" cy="40" r="40"/></clipPath><g clip-path="url(#c${k})">
+ ${a.long?`<path d="M22 36q-2 22 6 30h24q8-8 6-30z" fill="${a.hair}"/>`:""}
+ <path d="M12 82q2-22 28-22t28 22z" fill="${a.top}" stroke="#13213a22" stroke-width="1"/>
+ ${a.stripes?`<path d="M20 70h40M17 76h46" stroke="#5b8fc9" stroke-width="2"/>`:""}
+ ${a.top==="#ffffff"?`<path d="M34 61l6 10 6-10" fill="none" stroke="#c9d3e3" stroke-width="2"/>`:""}
+ <rect x="35" y="50" width="10" height="12" rx="4" fill="${a.skin}"/>
+ <circle cx="40" cy="38" r="15" fill="${a.skin}"/>
+ <path d="${a.old?"M25 36q1-14 15-14t15 14q-4-7-15-7t-15 7z":"M24 38q-1-18 16-18t16 18q-3-9-16-10q-9 1-16 10z"}" fill="${a.hair}"/>
+ <circle cx="34.5" cy="39" r="1.8" fill="#13213a"/><circle cx="45.5" cy="39" r="1.8" fill="#13213a"/>
+ ${a.angry?`<path d="M30 33l8 3M50 33l-8 3" stroke="#13213a" stroke-width="2.2" stroke-linecap="round"/><circle cx="31" cy="44" r="3" fill="#e05a5a" opacity=".45"/><circle cx="49" cy="44" r="3" fill="#e05a5a" opacity=".45"/>`:""}<path d="${a.old||a.angry?"M35 47q5-3 10 0":"M35 45q5 4 10 0"}" fill="none" stroke="#13213a" stroke-width="1.8" stroke-linecap="round"/>
+ ${a.glasses?`<g fill="none" stroke="#13213a" stroke-width="1.4"><circle cx="34.5" cy="39" r="4.5"/><circle cx="45.5" cy="39" r="4.5"/><path d="M39 39h2"/></g>`:""}
+ ${a.hs?`<path d="M24 38q0-17 16-17t16 17" fill="none" stroke="#13213a" stroke-width="2.4"/><rect x="21" y="35" width="5" height="9" rx="2" fill="#13213a"/><path d="M24 44q2 6 9 6" fill="none" stroke="#13213a" stroke-width="1.6"/><circle cx="34" cy="50" r="1.8" fill="#13213a"/>`:""}
+ ${a.steth?`<path d="M31 61q0 12 9 12t9-12" fill="none" stroke="#1f56b3" stroke-width="2.2"/><circle cx="40" cy="74" r="2.6" fill="#1f56b3"/>`:""}
+ </g></svg>`}
+const INTS=[
+ {k:"phone",who:"Téléphone · standard",msg:"« La fille de Mme Laporte, chambre 12, demande si sa maman a bien mangé ce midi. »",opts:["Je la rappelle après mon tour","Je passe le message à l'aide-soignante","Je vais voir tout de suite"]},
+ {k:"bell",who:"Sonnette · chambre 3",msg:"M. Dupuis sonne : « J'ai mal, c'est quand mon antidouleur ? »",opts:["J'arrive dès que j'ai fini","Je demande à l'aide-soignante d'aller le voir","J'y vais tout de suite"]},
+ {k:"lab",who:"Téléphone · laboratoire",msg:"« Kaliémie de M. Roux, chambre 8 : 3,1 mmol/L. Vous pouvez la noter pour le médecin ? »",field:true},
+ {k:"doc",who:"Le médecin passe la tête",msg:"« Mme Laporte, chambre 12, elle a fait de la fièvre aujourd'hui ? Donne-moi sa dernière température et l'heure de son paracétamol. »",dossier:true,good:2,opts:["37,2 °C à 8 h, paracétamol à 12 h 15","38,1 °C à 12 h, pas de paracétamol","38,1 °C à 12 h, paracétamol à 12 h 15","38,1 °C à 12 h, paracétamol à 8 h"]},
+ {k:"alarm",who:"Alarme · pousse-seringue chambre 5",msg:"« Fin de seringue. » L'alarme sonne. Et une collègue passe : « Tu sais où est la clé du stock ? »",opts:["Dans le tiroir du poste de soins","Demande à la cadre","Aucune idée, désolé(e)"]},
+ {k:"family",who:"Dans le couloir",msg:"Un monsieur vous arrête : « Excusez-moi, ma mère est arrivée ce matin, elle est dans quelle chambre ? »",opts:["Je vous accompagne à l'accueil du service","Je finis et je regarde pour vous","Je m'arrête et je cherche"]},
+ {k:"as",angry:1,who:"Un collègue, énervé",msg:"« Dis donc, tu as fait le bon pour les services techniques ? Le lève-malade ne marche toujours pas ! On fait comment, nous, pour lever les patients ? »",opts:["Non, je le fais après mon tour","Fais-le, toi, je suis en préparation","Je m'en occupe tout de suite"]}
+];
+function interrupt(n,after){
+  G.fired++;const it=INTS[n],ti=performance.now();
+  const pickup=it.k!=="alarm";
+  const PU={as:"Répondre au collègue",phone:"Décrocher le téléphone",lab:"Décrocher le téléphone",bell:"Aller voir M. Dupuis",doc:"Lever la tête",family:"Se retourner"};
+  const snd=it.k==="alarm"?alarm:pickup?ring:it.k==="bell"?bell:null;
+  if(snd)snd();
+  let rep=snd&&it.k!=="bell"?setInterval(snd,it.k==="alarm"?2400:3000):null;
+  const line=it.k==="alarm"?quotes(it.msg).slice(-1).join(" "):quotes(it.msg).join(" ");
+  const ov=document.createElement("div");ov.className="ov";
+  ov.innerHTML=`<div class="pop ${it.k==="alarm"?"alarm":""} ${it.dossier?"wide":""}" role="alertdialog" aria-labelledby="pm"><div class="who">${it.who}</div>${pickup?`<div class="opts" id="pu"><button class="opt" id="pickup">${PU[it.k]}</button></div>`:""}<div id="after" ${pickup?"hidden":""}><div class="talk">${av(it.k)}<div class="bubble msg ${it.angry?"angry":""}" id="pm">${it.msg}</div></div>${it.dossier?`<form id="login" class="login"><div class="lhead">Logiciel de soins · connexion</div><p class="postit">Post-it collé sur l'écran :<br><b>Identifiant : tâche</b><br><b>Code : 12345</b></p><div class="lrow"><label for="lid">Identifiant</label><input id="lid" autocomplete="off" autocapitalize="off" spellcheck="false" required></div><div class="lrow"><label for="lpw">Code</label><input id="lpw" type="password" inputmode="numeric" autocomplete="off" required></div><p class="hint" id="lerr" hidden style="color:var(--red)">Identifiant ou code incorrect.</p><button class="btn">Se connecter</button></form><div id="dosw" hidden><div class="scroll dos"><table><caption>Dossier de soins · Mme Laporte, 84 ans, chambre 12</caption><thead><tr><th>Heure</th><th>Surveillance</th><th>Soins et transmissions</th></tr></thead><tbody><tr><td class="nw">8 h</td><td>TA 128/76 · pouls 82 · T° 37,2 °C</td><td>Toilette au lavabo avec aide. Petit-déjeuner pris en entier.</td></tr><tr><td class="nw">10 h</td><td>Douleur EVA 3</td><td>Pansement talon droit refait, propre.</td></tr><tr><td class="nw">12 h</td><td>TA 142/88 · pouls 96 · T° 38,1 °C</td><td>Frissons. Repas de midi : mangé la moitié.</td></tr><tr><td class="nw">12 h 15</td><td>–</td><td>Paracétamol 1 g per os donné. Médecin à prévenir.</td></tr></tbody></table></div>`:""}
+  ${it.field?`<form id="lf" class="row"><label for="lv">Kaliémie notée :</label><input id="lv" inputmode="decimal" autocomplete="off" required><span>mmol/L</span><button class="btn">Noté</button></form>`:
+  it.k==="alarm"?`<div class="opts"><button class="opt" id="ack" disabled>Acquitter l'alarme (3 s)</button></div>`:`<div class="opts">${it.opts.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join("")}</div>`}${it.dossier?"</div>":""}</div></div>`;
+  document.body.appendChild(ov);
+  const done=()=>{clearInterval(rep);hush();ov.remove();if(after){G.rounds[G.r].intMs+=performance.now()-ti;after();return}recall(()=>{G.rounds[G.r].intMs+=performance.now()-ti;const v=$("#v");if(v)v.focus();sched()})};
+  const pick=x=>{G.pick[it.k]=+x.dataset.i;done()};
+  const start=()=>{
+  if(it.field){$("#lv").focus();$("#lf").onsubmit=e=>{e.preventDefault();G.mem=$("#lv").value;done()}}
+  else if(it.k==="alarm"){const b=$("#ack");let c=3;const cd=setInterval(()=>{c--;if(c>0){b.textContent=`Acquitter l'alarme (${c} s)`}else{clearInterval(cd);b.disabled=false;b.textContent="Acquitter l'alarme";b.focus()}},1000);
+    b.onclick=()=>{clearInterval(rep);say(line,it.k);ov.querySelector(".opts").innerHTML=it.opts.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join("");ov.querySelectorAll(".opt").forEach(x=>x.onclick=()=>pick(x));ov.querySelector(".opt").focus()}}
+  else if(it.dossier){ov.querySelectorAll("#after .opt").forEach(x=>x.onclick=()=>pick(x));$("#lid").focus();
+    const norm=v=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
+    $("#login").onsubmit=e=>{e.preventDefault();if(norm($("#lid").value)==="tache"&&$("#lpw").value.trim()==="12345"){$("#login").remove();$("#dosw").hidden=false;ov.querySelector("#after .opt").focus()}else{$("#lerr").hidden=false;$("#lpw").value="";$("#lpw").focus()}}}
+  else{ov.querySelectorAll("#after .opt").forEach(x=>x.onclick=()=>pick(x));ov.querySelector("#after .opt").focus()}
+  };
+  if(pickup){const pb=$("#pickup");pb.focus();pb.onclick=()=>{clearInterval(rep);rep=null;$("#pu").remove();$("#after").hidden=false;start();say(line,it.k)}}
+  else{start()}
+}
+
+const dname=q=>q.d.split(/ \d| :/)[0].replace(/ IV$/,"").trim();
+function recall(cb){
+  const R=G.rounds[G.r],cur=dname(R.qs[G.i]);
+  const seen=[...G.rounds[0].qs,...R.qs.slice(0,G.i)].map(dname).reverse().filter((n,k,a)=>n!==cur&&a.indexOf(n)===k);
+  const ABX=["Amoxicilline","Ceftriaxone","Céfotaxime","Amoxicilline + acide clavulanique","Gentamicine"];
+  let d;
+  if(ABX.includes(cur)){const pool=ABX.filter(n=>n!==cur);const known=pool.filter(n=>seen.includes(n));d=known.concat(pool.filter(n=>!known.includes(n)).sort(()=>Math.random()-.5)).slice(0,2)}
+  else{const s2=seen.filter(n=>!ABX.includes(n));d=[s2[0]].concat(s2.slice(1).sort(()=>Math.random()-.5).slice(0,1)).filter(Boolean)}
+  const o=[cur,...d].sort(()=>Math.random()-.5);
+  const ov=document.createElement("div");ov.className="ov solid";
+  ov.innerHTML=`<div class="pop" role="alertdialog" aria-labelledby="rq"><div class="who">Avant de reprendre</div><div class="msg" id="rq">Quel traitement étiez-vous en train de gérer ?</div>
+  <div class="opts">${o.map(n=>`<button class="opt">${esc(n)}</button>`).join("")}</div><p class="hint">Sans regarder la fiche.</p></div>`;
+  document.body.appendChild(ov);scr.style.visibility="hidden";
+  ov.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{G.rec.push({cur,got:b.textContent,ok:b.textContent===cur});ov.remove();scr.style.visibility="";cb()});
+  ov.querySelector(".opt").focus();
+}
+function endRound(){
+  clearInterval(timer);ambStop();tick();
+  if(G.r===0){intro(1);return}
+  countQ();
+}
+function afterCount(){G.mode==="sim"?memory():feelings()}
+function countQ(){
+  scr.innerHTML=`<form class="card" id="cf"><h2>Fin de la manche 2</h2><label class="pres" style="color:var(--ink);display:block" for="cv">Combien de fois avez-vous été interrompu(e) pendant cette manche ?</label>
+  <p class="hint" style="margin-top:0">De mémoire, sans compter sur vos doigts maintenant.</p><div class="answer"><input id="cv" inputmode="numeric" autocomplete="off" required><span class="unit">fois</span><button class="btn">Valider</button></div></form>`;
+  $("#cv").focus();
+  $("#cf").onsubmit=e=>{e.preventDefault();const n=parseInt($("#cv").value,10);if(isNaN(n))return;G.countGuess=n;afterCount()};
+}
+
+function memory(){
+  const o=["3,8 mmol/L, chambre 8","3,1 mmol/L, chambre 8","3,1 mmol/L, chambre 12","5,1 mmol/L, chambre 5"];
+  scr.innerHTML=`<div class="card"><h2>Le médecin passe</h2><p class="pres" style="color:var(--ink)">« Le labo a appelé pendant ton tour ? C'était quoi la kaliémie, et pour quelle chambre ? »</p>
+  <p class="hint" style="margin-top:0">Sans regarder vos notes.</p><div class="opts">${o.map((x,k)=>`<button class="opt" data-k="${k}">${x}</button>`).join("")}</div></div>`;
+  scr.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{G.memOk=b.dataset.k==="1";G.pick.phone===0?callback():feelings()});
+  scr.querySelector(".opt").focus();
+}
+
+function callback(){
+  const o=["Le fils de Mme Laporte, chambre 10 : pour savoir si elle a bien dormi","La fille de M. Roux, chambre 8 : pour lui donner sa kaliémie","La fille de Mme Laporte, chambre 12 : pour dire si sa maman a bien mangé ce midi","La fille de M. Dupuis, chambre 3 : pour son antidouleur"];
+  scr.innerHTML=`<div class="card"><h2>Fin du tour</h2><p class="pres" style="color:var(--ink)">Pendant la manche, vous avez promis de rappeler une famille. Qui deviez-vous rappeler, et pour quoi ?</p>
+  <p class="hint" style="margin-top:0">Sans regarder vos notes.</p><div class="opts">${o.map((x,k)=>`<button class="opt" data-k="${k}">${x}</button>`).join("")}</div></div>`;
+  scr.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{G.cbOk=b.dataset.k==="2";feelings()});
+  scr.querySelector(".opt").focus();
+}
+function good(q,a){if(q.pill)return a.length===q.sol.length&&q.sol.every(x=>a.includes(x));if(q.check)return q.check.every((c,k)=>c[1]===a.includes(k));return Math.abs(parse(a)-q.a)<1e-6}
+function score(R){return R.qs.reduce((n,q,k)=>n+(good(q,R.ans[k])?1:0),0)}
+
+const FEEL=["Calme","Concentré(e)","À l'aise","Pressé(e) par le temps","Stressé(e)","Agacé(e)","J'ai perdu le fil","Peur de me tromper","Fatigué(e), surchargé(e)"];
+const DID=["J'ai dû recommencer un calcul depuis le début","J'ai repris au mauvais endroit, ou j'ai hésité","J'ai répondu plus vite pour en finir","J'ai eu envie de dire « pas maintenant »","J'ai oublié une information donnée pendant une interruption","Ça me rappelle des situations vécues dans mon service"];
+function feelings(){
+  scr.innerHTML=`<form class="card" id="ff"><h2>Manche 3 : votre ressenti</h2><p>Cochez ce que vous avez ressenti dans chaque manche. Plusieurs réponses possibles, pas de bonne réponse.</p>
+  <div class="scroll"><table class="feel"><thead><tr><th>Je me suis senti(e)…</th><th class="c">Manche 1<br>au calme</th><th class="c">Manche 2<br>interrompue</th></tr></thead><tbody>
+  ${FEEL.map((f,k)=>`<tr><td>${f}</td><td class="c"><input type="checkbox" aria-label="${f}, manche 1" data-r="0" value="${k}"></td><td class="c"><input type="checkbox" aria-label="${f}, manche 2" data-r="1" value="${k}"></td></tr>`).join("")}</tbody></table></div>
+  <h3 style="margin:20px 0 8px">Pendant la manche 2…</h3><div class="checks">${DID.map((d,k)=>`<label class="chk"><input type="checkbox" data-r="d" value="${k}">${d}</label>`).join("")}</div>
+  <button class="btn">Voir les résultats</button></form>`;
+  $("#ff").onsubmit=e=>{e.preventDefault();const g=r=>[...scr.querySelectorAll(`input[data-r="${r}"]:checked`)].map(x=>+x.value);G.feel=[g(0),g(1)];G.did=g("d");save();results()};
+  window.scrollTo(0,0);
+}
+function results(){
+  const [R1,R2]=G.rounds,s1=score(R1),s2=score(R2);
+  const col=(R,s,cls,title)=>`<div class="col ${cls}"><h3>${title}</h3><div class="big">${s}<small> / ${R.qs.length} justes</small></div><div class="meter"><b style="width:${s*100/R.qs.length}%"></b></div>
+   <div class="kv"><span>Temps total</span><span>${fmt(R.ms)}</span></div>
+   ${cls?`<div class="kv"><span>Dont interruptions</span><span>${G.mode==="sim"?fmt(R.intMs):"à l'oral"}</span></div>`:""}
+   <div class="kv"><span>Erreurs</span><span>${R.qs.length-s}</span></div></div>`;
+  let v;
+  if(s2<s1)v=`${s1-s2} erreur${s1-s2>1?"s":""} de plus avec les interruptions.`;
+  else if(s2===s1&&R2.ms>R1.ms+5000)v="Autant de bonnes réponses, mais plus de temps avec les interruptions.";
+  else v="Pas d'écart cette fois : regardez quand même le temps, et ce que vous avez ressenti.";
+  const rows=G.rounds.map((R,r)=>R.qs.map((q,k)=>{const a=R.ans[k],ok=good(q,a);if(q.pill){const lab=x=>{const [c,m]=x.split(":");return esc(q.cands[+c])+" ("+["matin","midi","soir"][+m]+")"};
+   return `<tr><td data-l="Manche">${r+1}</td><td data-l="Prescription">Pilulier<br><span class="hint">${esc(q.p)}</span></td><td data-l="Votre réponse" class="${ok?"good":"bad"}">${a.length?a.map(lab).join(", "):"Rien coché"} ${ok?"✓":"✗"}</td><td data-l="Résultat">${q.sol.map(lab).join(", ")}</td><td data-l="Calcul">${esc(q.s)}</td></tr>`}
+   if(q.check){const miss=q.check.filter((c,j)=>c[1]&&!a.includes(j)).map(c=>c[0]),extra=q.check.filter((c,j)=>!c[1]&&a.includes(j)).map(c=>c[0]);
+   return `<tr><td data-l="Manche">${r+1}</td><td data-l="Prescription">${esc(q.d)}<br><span class="hint">${esc(q.p)}</span></td><td data-l="Votre réponse" class="${ok?"good":"bad"}">${ok?"Tout juste ✓":[miss.length?"Oublié : "+esc(miss.join(", ")):"",extra.length?"En trop : "+esc(extra.join(", ")):""].filter(Boolean).join("<br>")+" ✗"}</td><td data-l="Résultat">${esc(q.check.filter(c=>c[1]).map(c=>c[0]).join(", "))}</td><td data-l="Calcul">${q.s?esc(q.s):`Un seul flacon : l'antibiotique prescrit, à la bonne dose. Pas de garrot, de cathéter ni de tube : la voie est déjà en place.`}</td></tr>`}
+   return `<tr><td data-l="Manche">${r+1}</td><td data-l="Prescription">${esc(q.d)}<br><span class="hint">${esc(q.p)}</span></td><td data-l="Votre réponse" class="${ok?"good":"bad"} nw">${esc(a||"–")} ${ok?"✓":"✗"}</td><td data-l="Résultat" class="nw">${fr(q.a)} ${esc(q.u)}</td><td data-l="Calcul">${esc(q.s)}</td></tr>`}).join("")).join("");
+  scr.innerHTML=`<div class="verdict">${v}</div>
+  <div class="vs">${col(R1,s1,"","Manche 1 · au calme")}${col(R2,s2,"int","Manche 2 · interrompue")}</div>
+  ${G.countGuess!=null?`<div class="card"><h2>Combien d'interruptions ?</h2><p>Vous avez répondu <b>${G.countGuess}</b>. ${G.mode==="sim"?`Il y en a eu <b>${G.fired}</b>${G.countGuess===G.fired?" : bien vu.":"."} On sous-estime souvent le nombre d'interruptions : en moyenne 6,7 par heure pour une infirmière (HAS 2016).`:"Comparez avec le nombre noté par votre binôme. On sous-estime souvent le nombre d'interruptions : en moyenne 6,7 par heure pour une infirmière (HAS 2016)."}</p></div>`:""}
+  ${G.mode==="sim"?`<div class="card"><h2>Et la kaliémie ?</h2><p>${G.memOk?"Bonne réponse : 3,1 mmol/L, chambre 8.":"La bonne réponse était 3,1 mmol/L, chambre 8."} Une information reçue pendant une tâche, c'est aussi une information qu'on risque de perdre ou de mélanger (ici avec la chambre 12 du premier appel).</p></div>
+  ${G.pick.phone===0?`<div class="card"><h2>Et le rappel de la famille ?</h2><p>${G.cbOk?"Bonne réponse":"La bonne réponse"} : la fille de Mme Laporte, chambre 12, qui voulait savoir si sa maman avait bien mangé ce midi. La réponse était dans le dossier de soins : elle a mangé la moitié de son repas. « Je rappelle après mon tour » est le bon réflexe, à condition de le noter quelque part : une promesse de rappel faite en pleine préparation s'oublie facilement.</p></div>`:""}
+  ${G.feel?`<div class="card"><h2>Votre ressenti</h2><div class="vs" style="margin-top:0"><div><b>Manche 1 · au calme</b><p>${G.feel[0].length?G.feel[0].map(k=>FEEL[k]).join(", "):"Rien de coché"}</p></div><div><b>Manche 2 · interrompue</b><p>${G.feel[1].length?G.feel[1].map(k=>FEEL[k]).join(", "):"Rien de coché"}</p></div></div>${G.did.length?`<b>Pendant la manche 2</b><ul style="margin:6px 0 0;padding-left:20px">${G.did.map(k=>`<li>${DID[k]}</li>`).join("")}</ul>`:""}</div>`:""}
+  ${G.rec.length?`<div class="card"><h2>Où en étiez-vous ?</h2><p>Après les interruptions, vous avez retrouvé le bon traitement <b>${G.rec.filter(x=>x.ok).length} fois sur ${G.rec.length}</b>.${G.rec.some(x=>!x.ok)?" Confusions : "+G.rec.filter(x=>!x.ok).map(x=>esc(x.got)+" au lieu de "+esc(x.cur)).join(" ; ")+".":""} Reprendre une préparation sur le mauvais médicament, c'est exactement l'erreur que provoquent les interruptions. Le réflexe HAS : repérer où l'on s'est arrêté, ou recommencer depuis le début.</p></div>`:""}
+  ${"doc" in G.pick?`<div class="card"><h2>Et le dossier de soins ?</h2><p>${G.pick.doc===2?"Bonne réponse":"La bonne réponse était"} : 38,1 °C à 12 h, paracétamol donné à 12 h 15. Chercher une information dans un dossier pour le médecin, c'est une vraie tâche qui coupe la préparation. Elle aurait pu attendre la fin du tour, ou le médecin aurait pu consulter le dossier lui-même.</p></div>`:""}`:""}
+  <div class="card"><h2>On en parle</h2><div class="debrief">
+   <div><b>Pour le groupe</b><ul><li>Comment vous êtes-vous senti(e) pendant la manche 2 ?</li><li>Où avez-vous repris après chaque interruption ? Au même endroit, ou depuis le début du calcul ?</li><li>Lesquelles de ces interruptions auraient pu attendre la fin du tour ?</li><li>La manche 2 cachait de petits pièges (toutes les 6 h, 30 minutes, une demi-ampoule, deux flacons, la durée au lieu du débit). Lesquels avez-vous vus ? Lesquels vous ont échappé pendant une interruption ?</li><li>Ça vous rappelle quoi, dans votre service ?</li></ul></div>
+   <div><b>Ce que dit la littérature</b><ul><li>Une administration de médicament sur deux est interrompue (53 %).</li><li>Chaque interruption augmente le risque d'erreur clinique d'environ 13 %.</li><li>À partir de 4 interruptions, le risque d'erreur grave double (2,3 % à 4,7 %).</li><li>Le calcul de dose fait partie des tâches à ne pas interrompre (HAS).</li></ul></div>
+  </div><p class="src">Westbrook et al., Arch Intern Med 2010 ; HAS, L'interruption de tâche lors de l'administration des médicaments, 2016. On parle d'organisation, jamais de faute individuelle.</p></div>
+  <div class="card"><h2>Corrigé détaillé</h2><div class="scroll"><table class="stack"><thead><tr><th>Manche</th><th>Prescription</th><th>Votre réponse</th><th>Résultat</th><th>Calcul</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <p class="src">Prescriptions fictives, créées pour l'exercice.</p></div>
+  ${window.claude?`<div class="card send"><h2>Envoyer mes résultats</h2><p>Un clic, sans compte ni nom : vos résultats partent au groupe de travail pour le bilan.</p><a class="btn" id="sendf" href="${esc(formUrl(G.recTxt||recText(buildRec())))}" target="_blank" rel="noopener">Envoyer mes résultats</a><p class="hint" id="sentm" style="margin-top:10px"></p></div>`:`<p class="hint" id="saved">${G.saveMsg||"Envoi des résultats en cours…"}</p>`}<div class="row" style="margin-top:20px"><button class="btn" id="again">Rejouer</button><button class="btn ghost" id="home">Changer de mode</button></div>`;
+  $("#again").onclick=start;const sf=$("#sendf");if(sf)sf.onclick=()=>{setTimeout(()=>{sf.textContent="Résultats envoyés ✓";sf.classList.add("ghost");$("#sentm").textContent="Merci ! Une page Google confirmant l'envoi a pu s'ouvrir : vous pouvez la fermer."},300)};$("#home").onclick=home;
+  window.scrollTo(0,0);
+}
+
+const SVCS=["Médecine","SMR","USLD","EHPAD","Urgences","Imagerie","Autre service"];
+const PREF={mode:"sim",svc:""};
+const dbP=window.claude?.use?Promise.all([claude.use("db"),claude.use("user")]).catch(()=>[null,null]):Promise.resolve([null,null]);
+const FORM="https://docs.google.com/forms/d/e/1FAIpQLSe7DQYEL9IXpaTG010AieVEgQ-PcsN8OUYnEGOUGES39Jnwuw/formResponse",FORM_ENTRY="entry.457641264";
+function buildRec(){
+  const [R1,R2]=G.rounds,d=new Date(),pad=n=>String(n).padStart(2,"0");
+  return {date:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`,service:G.svc,mode:G.mode==="sim"?"écran":"binôme",
+   m1_justes:score(R1),m1_total:R1.qs.length,m1_secondes:Math.round(R1.ms/1000),m1_ok:R1.qs.map((q,k)=>good(q,R1.ans[k])),
+   m2_justes:score(R2),m2_total:R2.qs.length,m2_secondes:Math.round(R2.ms/1000),m2_secondes_interruptions:Math.round(R2.intMs/1000),m2_ok:R2.qs.map((q,k)=>good(q,R2.ans[k])),
+   interruptions_estimees:G.countGuess??null,interruptions_reelles:G.mode==="sim"?G.fired:null,kaliemie_ok:G.mode==="sim"?!!G.memOk:null,rappel_famille_ok:G.pick.phone===0?!!G.cbOk:null,dossier_ok:"doc" in G.pick?G.pick.doc===2:null,
+   reprise_ok:G.rec.filter(x=>x.ok).length,reprise_total:G.rec.length,
+   pilulier_m1_ok:R1.qs.some(q=>q.pill)?good(R1.qs.find(q=>q.pill),R1.ans[R1.qs.findIndex(q=>q.pill)]):null,
+   pilulier_m2_ok:R2.qs.some(q=>q.pill)?good(R2.qs.find(q=>q.pill),R2.ans[R2.qs.findIndex(q=>q.pill)]):null,
+   ressenti_m1:G.feel[0].map(k=>FEEL[k]),ressenti_m2:G.feel[1].map(k=>FEEL[k]),pendant_m2:G.did.map(k=>DID[k])};
+}
+function recText(r){const yn=v=>v==null?"-":v?"oui":"non",ls=a=>a.length?a.join(", "):"-";
+  return [`Date : ${r.date}`,`Service : ${r.service}`,`Mode : ${r.mode}`,
+  `Manche 1 : ${r.m1_justes}/${r.m1_total} justes en ${r.m1_secondes} s`,
+  `Manche 2 : ${r.m2_justes}/${r.m2_total} justes en ${r.m2_secondes} s (dont ${r.m2_secondes_interruptions} s d'interruptions)`,
+  `Pilulier juste : manche 1 ${yn(r.pilulier_m1_ok)}, manche 2 ${yn(r.pilulier_m2_ok)}`,
+  `Interruptions estimées : ${r.interruptions_estimees??"-"} (réelles : ${r.interruptions_reelles??"-"})`,
+  `Bon traitement retrouvé après interruption : ${r.reprise_ok}/${r.reprise_total}`,
+  `Kaliémie retenue : ${yn(r.kaliemie_ok)}`,`Rappel famille retenu : ${yn(r.rappel_famille_ok)}`,`Dossier de soins juste : ${yn(r.dossier_ok)}`,
+  `Ressenti manche 1 : ${ls(r.ressenti_m1)}`,`Ressenti manche 2 : ${ls(r.ressenti_m2)}`,`Pendant la manche 2 : ${ls(r.pendant_m2)}`].join(" ; ")}
+function formUrl(txt){return FORM+"?"+FORM_ENTRY+"="+encodeURIComponent(txt)+"&submit=Submit"}
+async function save(){
+  const rec=buildRec();G.recTxt=recText(rec);const el=()=>$("#saved");
+  if(!window.claude){
+    try{await fetch(FORM,{method:"POST",mode:"no-cors",body:new URLSearchParams({[FORM_ENTRY]:G.recTxt})});G.saveMsg="Résultats envoyés automatiquement au groupe de travail (sans votre nom)."}
+    catch(e){G.saveMsg="Envoi impossible : vérifiez la connexion internet."}
+    if(el())el().textContent=G.saveMsg;return}
+  G.saveMsg="";
+  const [db,user]=await dbP;
+  if(db&&user){try{const uid=await user.id();if(uid){const ref=db.doc("parties/"+uid),snap=await ref.get(),prev=snap.exists?(snap.data().jeux||[]):[];await ref.set({jeux:prev.concat([rec])})}}catch(e){}}
+}
+async function adminBox(){
+  const [db,user]=await dbP;const box=$("#admin");if(!db||!user||!box)return;
+  let ok=false;try{ok=await user.canEdit()}catch(e){}
+  if(!ok)return;
+  box.innerHTML=`<div class="card"><h2>Résultats du groupe</h2><p class="hint" style="margin-top:0">Visible seulement par vous.</p><div class="row"><select id="fsvc" class="sel"><option value="">Tous les services</option>${SVCS.map(x=>`<option>${x}</option>`).join("")}</select><button class="btn ghost" id="load">Afficher</button></div><div id="agg"></div></div>`;
+  $("#load").onclick=async()=>{
+    const out=$("#agg");out.textContent="Chargement…";
+    try{const snap=await db.collection("parties").limit(1000).get();
+      const f=$("#fsvc").value,rows=snap.docs.flatMap(d=>(d.data().jeux||[])).filter(r=>!f||r.service===f);
+      if(!rows.length){out.textContent="Aucune partie enregistrée pour l'instant.";return}
+      const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0,pct=(r,k)=>r[k+"_justes"]/r[k+"_total"]*100;
+      const cnt=k=>{const m={};rows.forEach(r=>(r[k]||[]).forEach(x=>m[x]=(m[x]||0)+1));return m};
+      const c1=cnt("ressenti_m1"),c2=cnt("ressenti_m2");
+      out.innerHTML=`<div class="vs"><div class="col"><h3>Manche 1 · au calme</h3><div class="big">${Math.round(avg(rows.map(r=>pct(r,"m1"))))}<small> % justes</small></div><div class="kv"><span>Temps moyen</span><span>${fmt(avg(rows.map(r=>r.m1_secondes))*1000)}</span></div></div>
+      <div class="col int"><h3>Manche 2 · interrompue</h3><div class="big">${Math.round(avg(rows.map(r=>pct(r,"m2"))))}<small> % justes</small></div><div class="kv"><span>Temps moyen</span><span>${fmt(avg(rows.map(r=>r.m2_secondes))*1000)}</span></div></div></div>
+      <p style="margin-top:12px"><b>${rows.length}</b> partie${rows.length>1?"s":""}${f?" en "+esc(f):""}.</p>
+      <div class="scroll"><table><thead><tr><th>Ressenti</th><th>Manche 1</th><th>Manche 2</th></tr></thead><tbody>${FEEL.map(x=>`<tr><td>${x}</td><td>${c1[x]||0}</td><td>${c2[x]||0}</td></tr>`).join("")}</tbody></table></div>`;
+    }catch(e){out.textContent="Lecture impossible pour l'instant : demandez à Claude l'export des résultats."}
+  };
+}
+function home(){
+  clearInterval(timer);
+  scr.innerHTML=`<div class="card"><h2>Comment on joue</h2>
+  <ol class="rules"><li>Manche 1 : 10 calculs de dose au calme, une question sur le matériel et un pilulier à préparer de mémoire, chronométrés.</li><li>Manche 2 : 10 calculs du même type avec d'autres chiffres, une autre question sur le matériel, un autre pilulier, et des interruptions en cours de route.</li><li>Manche 3 : vous cochez ce que vous avez ressenti dans chaque manche.</li><li>À la fin : comparaison des deux manches, corrigé détaillé et questions pour le débriefing.</li></ol>
+  <p class="hint">Calculatrice interdite, papier et stylo autorisés. Prévoir 15 minutes.</p>
+  <label class="ask" for="svc" style="display:block;margin-top:14px">Votre service</label>
+  <select id="svc" class="sel"><option value="">Choisir…</option>${SVCS.map(x=>`<option${PREF.svc===x?" selected":""}>${x}</option>`).join("")}</select>
+  <p class="hint" id="svcerr" hidden style="color:var(--red)">Choisissez votre service pour commencer.</p>
+  <div class="modes">
+   <label class="mode"><input type="radio" name="mode" value="sim" ${PREF.mode!=="duo"?"checked":""}><span><b>Interruptions par l'écran</b><small>Téléphone, labo, alarme de pousse-seringue. Seul(e) ou devant le groupe. Mettez le son.</small></span></label>
+   <label class="mode"><input type="radio" name="mode" value="duo" ${PREF.mode==="duo"?"checked":""}><span><b>Interruptions par le binôme</b><small>Pas de pop-up : le collègue assis à côté vous dérange à l'oral.</small></span></label>
+  </div>
+  <div class="row"><button class="btn" id="st">Lancer le jeu</button><button class="btn ghost" id="mu" aria-pressed="false">Son : activé</button><button class="btn ghost" id="tv">Tester le son et la voix</button></div><p class="hint" id="tvr" aria-live="polite"></p>
+  <p class="hint" id="savenote">À la fin, vos résultats sont envoyés sans votre nom, avec votre service, pour faire le bilan du groupe.</p></div><div id="admin"></div>`;
+  adminBox();
+  $("#st").onclick=start;
+  $("#tv").onclick=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}ring();const w=muted?"":say("Bonjour, je suis le médecin. Vous m'entendez bien ?","doc");
+    $("#tvr").textContent=muted?"Le son est coupé : réactivez-le.":w==="Claude"?"Vous devez entendre une sonnerie puis une voix. Si la voix ne sort pas, vérifiez le volume de l'appareil.":w==="appareil"?"Vous devez entendre une sonnerie puis la voix de l'appareil. Si rien ne sort, vérifiez le volume et le mode silencieux.":"Cet appareil ne propose pas de voix : le jeu affichera seulement les bulles."};
+  $("#mu").onclick=e=>{muted=!muted;e.target.textContent="Son : "+(muted?"coupé":"activé");e.target.setAttribute("aria-pressed",muted)};
+}
+home();
+}
+</script>
+</body></html>
