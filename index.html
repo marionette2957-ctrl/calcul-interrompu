@@ -72,6 +72,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .vline{font-weight:700;font-size:18px}
 .vok .vline{color:var(--ok)}
 .vko .vline{color:var(--red)}
+#idea{font:inherit;font-size:16px;width:100%;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical}
 .lic{font-size:13px;color:var(--mute);margin-top:20px;padding:10px 14px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
 .lic a{color:var(--blue)}
 .ov.solid{background:#fff;color:#13213a}
@@ -395,10 +396,21 @@ function feelings(){
   ${FEEL.map((f,k)=>`<tr><td>${f}</td><td class="c"><input type="checkbox" aria-label="${f}, manche 1" data-r="0" value="${k}"></td><td class="c"><input type="checkbox" aria-label="${f}, manche 2" data-r="1" value="${k}"></td></tr>`).join("")}</tbody></table></div>
   <h3 style="margin:20px 0 8px">Pendant la manche 2…</h3><div class="checks">${DID.map((d,k)=>`<label class="chk"><input type="checkbox" data-r="d" value="${k}">${d}</label>`).join("")}</div>
   <button class="btn">Voir les résultats</button></form>`;
-  $("#ff").onsubmit=e=>{e.preventDefault();const g=r=>[...scr.querySelectorAll(`input[data-r="${r}"]:checked`)].map(x=>+x.value);G.feel=[g(0),g(1)];G.did=g("d");save();results()};
+  $("#ff").onsubmit=e=>{e.preventDefault();const g=r=>[...scr.querySelectorAll(`input[data-r="${r}"]:checked`)].map(x=>+x.value);G.feel=[g(0),g(1)];G.did=g("d");ideaQ()};
   window.scrollTo(0,0);
 }
 function verdict(ans,ok,right){return `<div class="verd ${ok?"vok":"vko"}"><p>Vous avez répondu : <b>${esc(ans||"–")}</b></p><p class="vline">${ok?"✓ C'était la bonne réponse.":"✗ Il fallait répondre : <b>"+esc(right)+"</b>"}</p></div>`}
+function ideaQ(){
+  scr.innerHTML=`<form class="card" id="idf"><h2>Et moi, qu'est-ce que je propose pour m'aider ?</h2>
+  <p>Une idée, même simple, pour être moins interrompu(e) pendant la préparation et l'administration des médicaments. Quelques mots suffisent.</p>
+  <label class="ask" for="idea">Ma proposition</label>
+  <textarea id="idea" rows="4" maxlength="400" placeholder="Exemple : un gilet « ne pas déranger », un collègue qui prend le téléphone pendant le tour…"></textarea>
+  <div class="row" style="margin-top:14px"><button class="btn">Voir mes résultats</button><button class="btn ghost" type="button" id="skip">Passer</button></div></form>`;
+  $("#idea").focus();
+  const go=v=>{G.idea=(v||"").replace(/\s*[;\n\r]+\s*/g,", ").replace(/\s+/g," ").trim();save();results()};
+  $("#idf").onsubmit=e=>{e.preventDefault();go($("#idea").value)};$("#skip").onclick=()=>go("");
+  window.scrollTo(0,0);
+}
 function results(){
   const [R1,R2]=G.rounds,s1=score(R1),s2=score(R2);
   const col=(R,s,cls,title)=>`<div class="col ${cls}"><h3>${title}</h3><div class="big">${s}<small> / ${R.qs.length} justes</small></div><div class="meter"><b style="width:${s*100/R.qs.length}%"></b></div>
@@ -463,7 +475,7 @@ function recText(r){const yn=v=>v==null?"-":v?"oui":"non",ls=a=>a.length?a.join(
   `Interruptions estimées : ${r.interruptions_estimees??"-"} (réelles : ${r.interruptions_reelles??"-"})`,
   `Bon traitement retrouvé après interruption : ${r.reprise_ok}/${r.reprise_total}`,
   `Kaliémie retenue : ${yn(r.kaliemie_ok)}`,`Rappel famille retenu : ${yn(r.rappel_famille_ok)}`,`Dossier de soins juste : ${yn(r.dossier_ok)}`,
-  `Ressenti manche 1 : ${ls(r.ressenti_m1)}`,`Ressenti manche 2 : ${ls(r.ressenti_m2)}`,`Pendant la manche 2 : ${ls(r.pendant_m2)}`,pilText(1,r.pil_m1),pilText(2,r.pil_m2)].join(" ; ")}
+  `Ressenti manche 1 : ${ls(r.ressenti_m1)}`,`Ressenti manche 2 : ${ls(r.ressenti_m2)}`,`Pendant la manche 2 : ${ls(r.pendant_m2)}`,pilText(1,r.pil_m1),pilText(2,r.pil_m2),`Proposition : ${G.idea||"-"}`].join(" ; ")}
 function formUrl(txt){return FORM+"?"+FORM_ENTRY+"="+encodeURIComponent(txt)+"&submit=Submit"}
 async function save(){
   const rec=buildRec();G.recTxt=recText(rec);const el=()=>$("#saved");
@@ -498,7 +510,7 @@ async function adminBox(){
 function home(){
   clearInterval(timer);
   scr.innerHTML=`<div class="card"><h2>Comment on joue</h2>
-  <ol class="rules"><li>Manche 1 : 10 calculs de dose au calme, une question sur le matériel et un pilulier à préparer de mémoire, chronométrés.</li><li>Manche 2 : 10 calculs du même type avec d'autres chiffres, une autre question sur le matériel, un autre pilulier, et des interruptions en cours de route.</li><li>Manche 3 : vous cochez ce que vous avez ressenti dans chaque manche.</li><li>À la fin : comparaison des deux manches, corrigé détaillé et questions pour le débriefing.</li></ol>
+  <ol class="rules"><li>Manche 1 : 10 calculs de dose au calme, une question sur le matériel et un pilulier à préparer de mémoire, chronométrés.</li><li>Manche 2 : 10 calculs du même type avec d'autres chiffres, une autre question sur le matériel, un autre pilulier, et des interruptions en cours de route.</li><li>Manche 3 : vous cochez ce que vous avez ressenti dans chaque manche, et vous proposez une idée pour être moins interrompu(e).</li><li>À la fin : comparaison des deux manches, corrigé détaillé et questions pour le débriefing.</li></ol>
   <p class="hint">Calculatrice interdite, papier et stylo autorisés. Prévoir 15 minutes.</p>
   <label class="ask" for="svc" style="display:block;margin-top:14px">Votre service</label>
   <select id="svc" class="sel"><option value="">Choisir…</option>${SVCS.map(x=>`<option${PREF.svc===x?" selected":""}>${x}</option>`).join("")}</select>
