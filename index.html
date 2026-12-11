@@ -65,6 +65,13 @@ ol.rules li{margin-bottom:6px}
 .send{border-color:var(--blue)}
 a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .sub{font-size:clamp(18px,3vw,22px);font-weight:700;color:var(--blue);margin:-2px 0 10px}
+.verd{border-radius:10px;padding:10px 14px;margin:0 0 12px;border:2px solid}
+.verd p{margin:0 0 4px}
+.vok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}
+.vko{border-color:var(--red);background:color-mix(in srgb,var(--red) 8%,transparent)}
+.vline{font-weight:700;font-size:18px}
+.vok .vline{color:var(--ok)}
+.vko .vline{color:var(--red)}
 .lic{font-size:13px;color:var(--mute);margin-top:20px;padding:10px 14px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
 .lic a{color:var(--blue)}
 .ov.solid{background:#fff;color:#13213a}
@@ -319,7 +326,7 @@ function interrupt(n,after){
   it.k==="alarm"?`<div class="opts"><button class="opt" id="ack" disabled>Acquitter l'alarme (3 s)</button></div>`:`<div class="opts">${it.opts.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join("")}</div>`}${it.dossier?"</div>":""}</div></div>`;
   document.body.appendChild(ov);
   const done=()=>{clearInterval(rep);hush();ov.remove();if(after){G.rounds[G.r].intMs+=performance.now()-ti;after();return}recall(()=>{G.rounds[G.r].intMs+=performance.now()-ti;const v=$("#v");if(v)v.focus();sched()})};
-  const pick=x=>{G.pick[it.k]=+x.dataset.i;done()};
+  const pick=x=>{G.pick[it.k]=+x.dataset.i;G.pickTxt=G.pickTxt||{};G.pickTxt[it.k]=x.textContent;done()};
   const start=()=>{
   if(it.field){$("#lv").focus();$("#lf").onsubmit=e=>{e.preventDefault();G.mem=$("#lv").value;done()}}
   else if(it.k==="alarm"){const b=$("#ack");let c=3;const cd=setInterval(()=>{c--;if(c>0){b.textContent=`Acquitter l'alarme (${c} s)`}else{clearInterval(cd);b.disabled=false;b.textContent="Acquitter l'alarme";b.focus()}},1000);
@@ -366,7 +373,7 @@ function memory(){
   const o=["3,8 mmol/L, chambre 8","3,1 mmol/L, chambre 8","3,1 mmol/L, chambre 12","5,1 mmol/L, chambre 5"];
   scr.innerHTML=`<div class="card"><h2>Le médecin passe</h2><p class="pres" style="color:var(--ink)">« Le labo a appelé pendant ton tour ? C'était quoi la kaliémie, et pour quelle chambre ? »</p>
   <p class="hint" style="margin-top:0">Sans regarder vos notes.</p><div class="opts">${o.map((x,k)=>`<button class="opt" data-k="${k}">${x}</button>`).join("")}</div></div>`;
-  scr.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{G.memOk=b.dataset.k==="1";G.pick.phone===0?callback():feelings()});
+  scr.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{G.memOk=b.dataset.k==="1";G.memAns=b.textContent;G.pick.phone===0?callback():feelings()});
   scr.querySelector(".opt").focus();
 }
 
@@ -374,7 +381,7 @@ function callback(){
   const o=["Le fils de Mme Laporte, chambre 10 : pour savoir si elle a bien dormi","La fille de M. Roux, chambre 8 : pour lui donner sa kaliémie","La fille de Mme Laporte, chambre 12 : pour dire si sa maman a bien mangé ce midi","La fille de M. Dupuis, chambre 3 : pour son antidouleur"];
   scr.innerHTML=`<div class="card"><h2>Fin du tour</h2><p class="pres" style="color:var(--ink)">Pendant la manche, vous avez promis de rappeler une famille. Qui deviez-vous rappeler, et pour quoi ?</p>
   <p class="hint" style="margin-top:0">Sans regarder vos notes.</p><div class="opts">${o.map((x,k)=>`<button class="opt" data-k="${k}">${x}</button>`).join("")}</div></div>`;
-  scr.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{G.cbOk=b.dataset.k==="2";feelings()});
+  scr.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{G.cbOk=b.dataset.k==="2";G.cbAns=b.textContent;feelings()});
   scr.querySelector(".opt").focus();
 }
 function good(q,a){if(q.pill)return a.length===q.sol.length&&q.sol.every(x=>a.includes(x));if(q.check)return q.check.every((c,k)=>c[1]===a.includes(k));return Math.abs(parse(a)-q.a)<1e-6}
@@ -391,6 +398,7 @@ function feelings(){
   $("#ff").onsubmit=e=>{e.preventDefault();const g=r=>[...scr.querySelectorAll(`input[data-r="${r}"]:checked`)].map(x=>+x.value);G.feel=[g(0),g(1)];G.did=g("d");save();results()};
   window.scrollTo(0,0);
 }
+function verdict(ans,ok,right){return `<div class="verd ${ok?"vok":"vko"}"><p>Vous avez répondu : <b>${esc(ans||"–")}</b></p><p class="vline">${ok?"✓ C'était la bonne réponse.":"✗ Il fallait répondre : <b>"+esc(right)+"</b>"}</p></div>`}
 function results(){
   const [R1,R2]=G.rounds,s1=score(R1),s2=score(R2);
   const col=(R,s,cls,title)=>`<div class="col ${cls}"><h3>${title}</h3><div class="big">${s}<small> / ${R.qs.length} justes</small></div><div class="meter"><b style="width:${s*100/R.qs.length}%"></b></div>
@@ -409,11 +417,11 @@ function results(){
   scr.innerHTML=`<div class="verdict">${v}</div>
   <div class="vs">${col(R1,s1,"","Manche 1 · au calme")}${col(R2,s2,"int","Manche 2 · interrompue")}</div>
   ${G.countGuess!=null?`<div class="card"><h2>Combien d'interruptions ?</h2><p>Vous avez répondu <b>${G.countGuess}</b>. ${G.mode==="sim"?`Il y en a eu <b>${G.fired}</b>${G.countGuess===G.fired?" : bien vu.":"."} On sous-estime souvent le nombre d'interruptions : en moyenne 6,7 par heure pour une infirmière (HAS 2016).`:"Comparez avec le nombre noté par votre binôme. On sous-estime souvent le nombre d'interruptions : en moyenne 6,7 par heure pour une infirmière (HAS 2016)."}</p></div>`:""}
-  ${G.mode==="sim"?`<div class="card"><h2>Et la kaliémie ?</h2><p>${G.memOk?"Bonne réponse : 3,1 mmol/L, chambre 8.":"La bonne réponse était 3,1 mmol/L, chambre 8."} Une information reçue pendant une tâche, c'est aussi une information qu'on risque de perdre ou de mélanger (ici avec la chambre 12 du premier appel).</p></div>
-  ${G.pick.phone===0?`<div class="card"><h2>Et le rappel de la famille ?</h2><p>${G.cbOk?"Bonne réponse":"La bonne réponse"} : la fille de Mme Laporte, chambre 12, qui voulait savoir si sa maman avait bien mangé ce midi. La réponse était dans le dossier de soins : elle a mangé la moitié de son repas. « Je rappelle après mon tour » est le bon réflexe, à condition de le noter quelque part : une promesse de rappel faite en pleine préparation s'oublie facilement.</p></div>`:""}
+  ${G.mode==="sim"?`<div class="card"><h2>Et la kaliémie ?</h2>${verdict(G.memAns,G.memOk,"3,1 mmol/L, chambre 8")}<p>Une information reçue pendant une tâche, c'est aussi une information qu'on risque de perdre ou de mélanger (ici avec la chambre 12 du premier appel).</p></div>
+  ${G.pick.phone===0?`<div class="card"><h2>Et le rappel de la famille ?</h2>${verdict(G.cbAns,G.cbOk,"la fille de Mme Laporte, chambre 12 : pour dire si sa maman a bien mangé ce midi")}<p>La réponse était dans le dossier de soins : elle a mangé la moitié de son repas. « Je rappelle après mon tour » est le bon réflexe, à condition de le noter quelque part : une promesse de rappel faite en pleine préparation s'oublie facilement.</p></div>`:""}
   ${G.feel?`<div class="card"><h2>Votre ressenti</h2><div class="vs" style="margin-top:0"><div><b>Manche 1 · au calme</b><p>${G.feel[0].length?G.feel[0].map(k=>FEEL[k]).join(", "):"Rien de coché"}</p></div><div><b>Manche 2 · interrompue</b><p>${G.feel[1].length?G.feel[1].map(k=>FEEL[k]).join(", "):"Rien de coché"}</p></div></div>${G.did.length?`<b>Pendant la manche 2</b><ul style="margin:6px 0 0;padding-left:20px">${G.did.map(k=>`<li>${DID[k]}</li>`).join("")}</ul>`:""}</div>`:""}
   ${G.rec.length?`<div class="card"><h2>Où en étiez-vous ?</h2><p>Après les interruptions, vous avez retrouvé le bon traitement <b>${G.rec.filter(x=>x.ok).length} fois sur ${G.rec.length}</b>.${G.rec.some(x=>!x.ok)?" Confusions : "+G.rec.filter(x=>!x.ok).map(x=>esc(x.got)+" au lieu de "+esc(x.cur)).join(" ; ")+".":""} Reprendre une préparation sur le mauvais médicament, c'est exactement l'erreur que provoquent les interruptions. Le réflexe HAS : repérer où l'on s'est arrêté, ou recommencer depuis le début.</p></div>`:""}
-  ${"doc" in G.pick?`<div class="card"><h2>Et le dossier de soins ?</h2><p>${G.pick.doc===2?"Bonne réponse":"La bonne réponse était"} : 38,1 °C à 12 h, paracétamol donné à 12 h 15. Chercher une information dans un dossier pour le médecin, c'est une vraie tâche qui coupe la préparation. Elle aurait pu attendre la fin du tour, ou le médecin aurait pu consulter le dossier lui-même.</p></div>`:""}`:""}
+  ${"doc" in G.pick?`<div class="card"><h2>Et le dossier de soins ?</h2>${verdict((G.pickTxt||{}).doc,G.pick.doc===2,"38,1 °C à 12 h, paracétamol à 12 h 15")}<p>Chercher une information dans un dossier pour le médecin, c'est une vraie tâche qui coupe la préparation. Elle aurait pu attendre la fin du tour, ou le médecin aurait pu consulter le dossier lui-même.</p></div>`:""}`:""}
   <div class="card"><h2>On en parle</h2><div class="debrief">
    <div><b>Pour le groupe</b><ul><li>Comment vous êtes-vous senti(e) pendant la manche 2 ?</li><li>Où avez-vous repris après chaque interruption ? Au même endroit, ou depuis le début du calcul ?</li><li>Lesquelles de ces interruptions auraient pu attendre la fin du tour ?</li><li>La manche 2 cachait de petits pièges (toutes les 6 h, 30 minutes, une demi-ampoule, deux flacons, la durée au lieu du débit). Lesquels avez-vous vus ? Lesquels vous ont échappé pendant une interruption ?</li><li>Ça vous rappelle quoi, dans votre service ?</li></ul></div>
    <div><b>Ce que dit la littérature</b><ul><li>Une administration de médicament sur deux est interrompue (53 %).</li><li>Chaque interruption augmente le risque d'erreur clinique d'environ 13 %.</li><li>À partir de 4 interruptions, le risque d'erreur grave double (2,3 % à 4,7 %).</li><li>Le calcul de dose fait partie des tâches à ne pas interrompre (HAS).</li></ul></div>
