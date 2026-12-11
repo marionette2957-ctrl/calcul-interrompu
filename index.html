@@ -64,6 +64,8 @@ ol.rules li{margin-bottom:6px}
 .sel{font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-width:14em}
 .send{border-color:var(--blue)}
 a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.lic{font-size:13px;color:var(--mute);margin-top:24px;padding-top:12px;border-top:1px solid var(--line)}
+.lic a{color:var(--blue)}
 .ov.solid{background:#fff;color:#13213a}
 .ov.solid .pop{box-shadow:none;border:1px solid #d6deea}
 .pop.wide{width:min(620px,100%)}
@@ -496,7 +498,7 @@ function home(){
    <label class="mode"><input type="radio" name="mode" value="duo" ${PREF.mode==="duo"?"checked":""}><span><b>Interruptions par le binôme</b><small>Pas de pop-up : le collègue assis à côté vous dérange à l'oral.</small></span></label>
   </div>
   <div class="row"><button class="btn" id="st">Lancer le jeu</button><button class="btn ghost" id="mu" aria-pressed="false">Son : activé</button><button class="btn ghost" id="tv">Tester le son et la voix</button></div><p class="hint" id="tvr" aria-live="polite"></p>
-  <p class="hint" id="savenote">À la fin, vos résultats sont envoyés sans votre nom, avec votre service, pour faire le bilan du groupe.</p></div><div id="admin"></div>`;
+  <p class="hint" id="savenote">À la fin, vos résultats sont envoyés sans votre nom, avec votre service, pour faire le bilan du groupe.</p></div><div id="admin"></div><p class="lic">« Calcul interrompu », Centre hospitalier de Condom, 2026. Diffusé sous licence <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.fr" target="_blank" rel="noopener">Creative Commons BY-NC-ND 4.0</a> : partage libre en citant l'auteur, sans usage commercial ni modification.</p>`;
   adminBox();
   $("#st").onclick=start;
   $("#tv").onclick=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}ring();const w=muted?"":say("Bonjour, je suis le médecin. Vous m'entendez bien ?","doc");
