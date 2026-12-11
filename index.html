@@ -14,7 +14,10 @@
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;margin:0}
-.wrap{max-width:860px;margin:0 auto;padding-block:clamp(20px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.hosp{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:1}
+.hosp svg{width:100%;height:100%}
+:root{--hs1:light-dark(#dfe8f5,#101a2d);--hs2:light-dark(#cddbee,#16243f);--hs3:light-dark(#b9cbe5,#1d2f50);--hs4:light-dark(#eef3fa,#0c1524);--hs5:light-dark(#9fb6d8,#2b4270);--hs6:light-dark(#e58f9b,#7a3341)}
+.wrap{position:relative;z-index:1;max-width:860px;margin:0 auto;padding-block:clamp(20px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 h1{font-size:clamp(32px,6vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px}
 h2{font-size:24px;line-height:1.15;margin:0 0 10px}
 p{margin:0 0 12px}
@@ -116,6 +119,17 @@ td.bad{color:var(--red);font-weight:700}
 @media(max-width:600px){.vs{grid-template-columns:1fr}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-weight:400}}
 </style>
 
+<div class="hosp" aria-hidden="true"><svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice">
+<rect width="1200" height="800" fill="var(--hs1)"/>
+<polygon points="0,0 470,300 470,520 0,800" fill="var(--hs2)"/><polygon points="1200,0 730,300 730,520 1200,800" fill="var(--hs2)"/>
+<polygon points="0,800 470,520 730,520 1200,800" fill="var(--hs3)"/><polygon points="0,0 470,300 730,300 1200,0" fill="var(--hs4)"/>
+<rect x="470" y="300" width="260" height="220" fill="var(--hs4)"/><rect x="560" y="380" width="80" height="140" fill="var(--hs2)"/>
+<g fill="var(--hs5)"><rect x="520" y="200" width="160" height="14" rx="7"/><rect x="545" y="250" width="110" height="10" rx="5"/></g>
+<g fill="var(--hs3)"><polygon points="60,300 200,368 200,600 60,680"/><polygon points="290,412 380,456 380,560 290,598"/><polygon points="1140,300 1000,368 1000,600 1140,680"/><polygon points="910,412 820,456 820,560 910,598"/></g>
+<g stroke="var(--hs5)" stroke-width="10" stroke-linecap="round"><line x1="0" y1="560" x2="470" y2="440"/><line x1="1200" y1="560" x2="730" y2="440"/></g>
+<g fill="var(--hs6)"><rect x="236" y="330" width="28" height="80"/><rect x="210" y="356" width="80" height="28"/></g>
+<g stroke="var(--hs4)" stroke-width="3" opacity=".6"><line x1="600" y1="520" x2="600" y2="800"/><line x1="520" y1="560" x2="380" y2="800"/><line x1="680" y1="560" x2="820" y2="800"/></g>
+</svg></div>
 <div class="wrap" id="app">
   <h1>Calcul interrompu</h1>
   <p class="lead">Deux manches de 10 calculs de dose simples, avec dans chacune une question sur le matériel d'une perfusion d'antibiotique. La première au calme, la seconde… vous verrez. À la fin, on compare le temps, les erreurs et ce qu'on a ressenti.</p>
@@ -420,8 +434,15 @@ function buildRec(){
    reprise_ok:G.rec.filter(x=>x.ok).length,reprise_total:G.rec.length,
    pilulier_m1_ok:R1.qs.some(q=>q.pill)?good(R1.qs.find(q=>q.pill),R1.ans[R1.qs.findIndex(q=>q.pill)]):null,
    pilulier_m2_ok:R2.qs.some(q=>q.pill)?good(R2.qs.find(q=>q.pill),R2.ans[R2.qs.findIndex(q=>q.pill)]):null,
+   pil_m1:pilDet(R1),pil_m2:pilDet(R2),
    ressenti_m1:G.feel[0].map(k=>FEEL[k]),ressenti_m2:G.feel[1].map(k=>FEEL[k]),pendant_m2:G.did.map(k=>DID[k])};
 }
+function pilDet(R){const k=R.qs.findIndex(q=>q.pill);if(k<0)return null;const q=R.qs[k],a=R.ans[k]||[],M=["matin","midi","soir"];
+  let ok=0,oubli=0,moment=0;const used=new Set();
+  q.sol.forEach(x=>{const [c]=x.split(":");if(a.includes(x)){ok++;used.add(x)}else{const o=a.find(y=>y.split(":")[0]===c&&!used.has(y));if(o){moment++;used.add(o)}else oubli++}});
+  const trop=a.filter(y=>!used.has(y)).map(y=>{const [c,m]=y.split(":");return q.cands[+c]+" "+M[+m]});
+  return {ok,total:q.sol.length,oubli,moment,trop}}
+function pilText(n,d){return d?`Pilulier manche ${n} : ${d.ok}/${d.total} bien placés, ${d.oubli} oubli(s), ${d.moment} mauvais moment(s), ${d.trop.length} en trop${d.trop.length?" ("+d.trop.join(", ")+")":""}`:`Pilulier manche ${n} : -`}
 function recText(r){const yn=v=>v==null?"-":v?"oui":"non",ls=a=>a.length?a.join(", "):"-";
   return [`Date : ${r.date}`,`Service : ${r.service}`,`Mode : ${r.mode}`,
   `Manche 1 : ${r.m1_justes}/${r.m1_total} justes en ${r.m1_secondes} s`,
@@ -430,7 +451,7 @@ function recText(r){const yn=v=>v==null?"-":v?"oui":"non",ls=a=>a.length?a.join(
   `Interruptions estimées : ${r.interruptions_estimees??"-"} (réelles : ${r.interruptions_reelles??"-"})`,
   `Bon traitement retrouvé après interruption : ${r.reprise_ok}/${r.reprise_total}`,
   `Kaliémie retenue : ${yn(r.kaliemie_ok)}`,`Rappel famille retenu : ${yn(r.rappel_famille_ok)}`,`Dossier de soins juste : ${yn(r.dossier_ok)}`,
-  `Ressenti manche 1 : ${ls(r.ressenti_m1)}`,`Ressenti manche 2 : ${ls(r.ressenti_m2)}`,`Pendant la manche 2 : ${ls(r.pendant_m2)}`].join(" ; ")}
+  `Ressenti manche 1 : ${ls(r.ressenti_m1)}`,`Ressenti manche 2 : ${ls(r.ressenti_m2)}`,`Pendant la manche 2 : ${ls(r.pendant_m2)}`,pilText(1,r.pil_m1),pilText(2,r.pil_m2)].join(" ; ")}
 function formUrl(txt){return FORM+"?"+FORM_ENTRY+"="+encodeURIComponent(txt)+"&submit=Submit"}
 async function save(){
   const rec=buildRec();G.recTxt=recText(rec);const el=()=>$("#saved");
